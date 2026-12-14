@@ -37,6 +37,9 @@ var input_enabled: bool = true
 
 var camera: Camera3D
 var camera_pitch: float = 0.0
+var xr_active := false
+var xr_locomotion_basis := Basis.IDENTITY
+var xr_aim_transform := Transform3D.IDENTITY
 var recoil_pitch_offset: float = 0.0
 var weapon_controller: Node3D
 var interaction_ray: RayCast3D
@@ -247,12 +250,14 @@ func _physics_process(delta: float) -> void:
 		is_sprinting = false
 
 	var target_speed := SPRINT_SPEED if is_sprinting else WALK_SPEED
+	if xr_active: target_speed = 3.0 if is_sprinting else 2.1
 	if aiming: target_speed *= 0.72
 	# Strafing and backpedalling are slower than moving forward.
 	if not move_vec.is_zero_approx():
 		var along := move_vec.normalized()
 		target_speed *= lerpf(STRAFE_FACTOR, 1.0, maxf(0.0, -along.y)) if along.y <= 0.0 else lerpf(STRAFE_FACTOR, BACKPEDAL_FACTOR, along.y)
-	var direction := global_transform.basis * Vector3(move_vec.x, 0, move_vec.y)
+	var movement_basis := xr_locomotion_basis if xr_active else global_transform.basis
+	var direction := movement_basis * Vector3(move_vec.x, 0, move_vec.y)
 	var target_velocity := Vector2(direction.x, direction.z) * target_speed
 	var horizontal := Vector2(velocity.x, velocity.z)
 	var acceleration := GROUND_ACCELERATION if grounded else AIR_ACCELERATION
@@ -277,6 +282,7 @@ func _physics_process(delta: float) -> void:
 	_update_interaction()
 
 func _movement_input() -> Vector2:
+	if xr_active: return Input.get_vector("move_left", "move_right", "move_forward", "move_back", 0.0)
 	var move_vec := Vector2.ZERO
 	move_vec.x = float(_held("move_right",[KEY_D,KEY_RIGHT])) - float(_held("move_left",[KEY_A,KEY_Q,KEY_LEFT]))
 	move_vec.y = float(_held("move_back",[KEY_S,KEY_DOWN])) - float(_held("move_forward",[KEY_W,KEY_Z,KEY_UP]))
@@ -322,6 +328,9 @@ func _update_camera_motion(delta: float, movement: Vector2) -> void:
 		if int(previous_phase / PI) != int(_head_bob_timer / PI) or _head_bob_timer < previous_phase:
 			_on_footfall()
 	_landing_dip = move_toward(_landing_dip, 0.0, delta * 0.19)
+	if xr_active:
+		camera.global_transform = xr_aim_transform
+		return
 	var steady := 0.2 if aiming else 1.0
 	var side := sin(_head_bob_timer)
 	var step := cos(_head_bob_timer * 2.0)

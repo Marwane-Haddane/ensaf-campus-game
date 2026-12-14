@@ -18,6 +18,41 @@ The game uses the latest campus revision 9. The editable Blender source remains 
 
 Settings apply real display, graphics, audio, mouse and binding preferences and persist across restart. Display changes offer Keep/Revert. Choose **Game Modes → Zombie RPG** to play **After Hours**. Restore power, check in with Shaun, and evade the Brute's swing before counterattacking. Follow the truck's headlights and use **E** to board. The mode loads on demand. See [launcher architecture, tests and mode registration](docs/ENSA-GAMES-ARCHITECTURE.md). A fresh source copy without imported data needs one EDIT.cmd preparation; normal PLAY.cmd opens the launcher immediately.
 
+**Settings → Graphics → Graphics Quality** offers Low, Medium, and High. Anti-aliasing and shadow settings update on Apply. Campus geometry updates when the next mission loads. Headset play saves a separate quality preference and starts on Low.
+
+**Settings → Accessibility → Opening Story** controls the illustrated opening for Incident Response and After Hours. Choose Auto-advance, Manual Advance with Previous and Next, or Skip on New Missions. Each mission's briefing also offers a one-time **Skip Opening Story** action.
+
+## Meta Quest 3S
+
+The **Meta Quest 3S** preset builds a standalone ARM64 APK for the headset. The same build is used on the 128 GB and 256 GB models. It starts directly in OpenXR, with Low graphics as the default and dynamic foveation when supported.
+
+With the Android SDK already installed, run `./Build-Quest3S.ps1 -DownloadDependencies -Install` from `campus-game` to download the Godot and OpenXR archives, use a portable JDK 17, build the APK and install it on the connected Quest 3S. Run the same command again after a network interruption to resume from the cached partial file. The script prints the final APK size after export.
+
+1. Install [OpenJDK 17](https://learn.microsoft.com/en-us/java/openjdk/download#openjdk-17). In Android SDK Manager, make sure Android 14 (API 34), Android SDK Build-Tools and Platform-Tools are installed.
+2. Save the [Godot 4.3 export templates](https://godotengine.org/download/archive/4.3-stable/) and [OpenXR Vendors 3.1.2 ZIP](https://github.com/GodotVR/godot_openxr_vendors/releases/download/3.1.2-stable/godotopenxrvendorsaddon.zip) in Downloads.
+3. From `campus-game`, run `./Build-Quest3S.ps1 -JavaSdk 'C:/path/to/jdk-17'`. It prepares the Android template and Meta plugin, then verifies that the APK includes Quest 3S support, the immersive OpenXR entry point, and ARM64 libraries. The APK is saved as `output/ENSA-Games-Quest3S.apk`.
+4. Enable Developer Mode in the Meta Horizon phone app, connect the Quest using USB-C, and approve USB debugging inside the headset. Add `-Install` to the build command to install the APK. Open **ENSA Games** from **Unknown Sources** on the headset. See [Meta's device setup guide](https://developers.meta.com/vr/documentation/native/android/mobile-device-setup/).
+
+### PC VR
+
+For PC VR, open [Meta Horizon Link](https://www.meta.com/help/quest/509273027107091/) over USB or Air Link, select its OpenXR runtime in the PC app, and run **PLAY-VR.cmd**. For an exported Windows copy, the equivalent is `ENSA-Games.exe --rendering-method mobile --rendering-driver vulkan --xr-mode on -- --vr`.
+
+| Quest Touch Plus control | Action |
+| --- | --- |
+| Headset | Look around |
+| Left stick / left grip | Move / run |
+| Right stick left or right | Snap-turn 30 degrees |
+| Right trigger, with a panel open | Point at a control and select it |
+| Right stick up or down, with a panel open | Scroll |
+| Right grip | Interact |
+| A / B | Jump / back or pause |
+| X / Y | Campus destinations or inventory / response plan or journal |
+| Right stick click / left trigger | After Hours reload / cycle equipment |
+| Right trigger, during After Hours gameplay | Use equipped weapon |
+
+Select an editable text field, then select **Keyboard** on the top right of the panel to type with Touch controllers. Use the controller setup while standing in place or seated. Physical walking should stay within the headset's tracked area.
+
+
 Install Git LFS before cloning. The bundled Godot runtime and large models are stored in LFS. Run `git lfs pull` if you cloned before installing it, then run `EDIT.cmd` once to import assets.
 
 ### Controls

@@ -3,10 +3,20 @@ extends Node
 const State = preload("res://scripts/launcher/boot_state.gd")
 const Registry = preload("res://scripts/launcher/mode_registry.gd")
 const Settings = preload("res://scripts/launcher/settings_store.gd")
+const CampusQuality = preload("res://scripts/launcher/campus_quality.gd")
 const Saves = preload("res://scripts/launcher/save_store.gd")
 const Services = preload("res://scripts/launcher/mode_services.gd")
 const Loader = preload("res://scripts/launcher/mission_loader.gd")
 const Fallback = preload("res://scripts/launcher/fallback_view.gd")
+const XR_CONTROLS := [
+	{"action":"Move / turn","binding":"Left / right stick"},
+	{"action":"Interact","binding":"Right grip"},
+	{"action":"Point / select","binding":"Right trigger"},
+	{"action":"Scroll panels","binding":"Right stick up / down"},
+	{"action":"Jump / pause","binding":"A / B"},
+	{"action":"Map or inventory","binding":"X"},
+	{"action":"Plan or journal","binding":"Y"},
+]
 var state = State.new()
 var settings = Settings.new()
 var saves = Saves.new()
@@ -28,6 +38,8 @@ var error_data: Dictionary = {}
 var loading_data: Dictionary = {}
 var capturing_action := ""
 var initialized := false
+var xr_active := false
+var startup_message := ""
 var _canvas: CanvasLayer
 var _storyboard: Control
 var _boot: Control
@@ -62,7 +74,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_boot_started = Time.get_ticks_usec()
 	get_tree().auto_accept_quit = false
-	get_tree().root.disable_3d = true
+	get_viewport().disable_3d = true
 	DisplayServer.window_set_title("ENSA Games")
 	_build_boot()
 	_initialize.call_deferred()
@@ -130,13 +142,16 @@ func _initialize() -> void:
 	mode_services.test_save_path = test_save_path
 	var initial_saves: RefCounted = mode_services.save_for("incident_response")
 	if initial_saves != null: saves = initial_saves
+	settings.xr_active = xr_active
 	settings.initialize()
+	if xr_active: CampusQuality.override_preset = settings.saved.vr_graphics_preset
 	_boot_pulse.reduced_motion = settings.saved.reduced_motion
 	if ResourceLoader.exists("res://assets/launcher/ensa-emblem-white.svg"):
 		_boot_logo.texture = load("res://assets/launcher/ensa-emblem-white.svg") as Texture2D
 	_load_recent_mode()
 	_refresh_continue()
 	loader = Loader.new()
+	loader.xr_active = xr_active
 	loader.services = mode_services
 	loader.name = "MissionLoader"
 	add_child(loader)
@@ -181,11 +196,12 @@ func _initialize() -> void:
 	metrics.menu_interactive_ms = (Time.get_ticks_usec()-_boot_started)/1000.0
 	print("ENSA_LAUNCHER_READY ",JSON.stringify(metrics)," campus_requested=",not loader.retained_resources.is_empty())
 	if not settings.message.is_empty(): _notify(settings.message)
+	if not startup_message.is_empty(): _notify(startup_message)
 	if not saves.last_error.is_empty(): _notify(saves.last_error)
 	# Preserve explicit developer smoke/preview paths; normal startup never loads this.
 	if "--smoke-test" in OS.get_cmdline_user_args() or "--preview" in OS.get_cmdline_user_args():
 		view.hide()
-		get_tree().root.disable_3d = false
+		get_viewport().disable_3d = xr_active
 		var direct: Node = load("res://main.tscn").instantiate()
 		add_child(direct)
 
@@ -219,12 +235,16 @@ func _model() -> Dictionary:
 	var mission := Registry.mission_for(selected_mode,selected_mission,registration_path)
 	mission.controls = mission.get("controls",settings.hints())
 	if mission.controls.is_empty(): mission.controls = settings.hints()
+	if xr_active:
+		mission.controls = XR_CONTROLS.duplicate()
+		if selected_mode == "zombie_rpg":
+			mission.controls.append({"action":"Reload / cycle equipment","binding":"Right stick click / left trigger"})
 	mission.mode_title = Registry.find_mode(selected_mode,registration_path).get("title",selected_mode)
 	return {"contract_version":1,"state":state.value,"page":page,"brand":"ENSA Games","modes":Registry.entries(registration_path),
 	"selected_mode_id":selected_mode,"mission":mission,"continue":continue_data,"loading":loading_data,"error":error_data,
 	"settings":settings.model(),"preferences":settings.draft if page == "settings" else settings.saved,
 	"control_hints":settings.hints(),"development_build":OS.is_debug_build() and "--launcher-debug" in OS.get_cmdline_user_args(),"capturing_action":capturing_action,
-	"case_summary":case_summary,"brand_assets":{"logo_path":"res://assets/launcher/ensa-emblem-white.svg","background_path":"res://assets/launcher/campus-dusk-reference.png","case_image_path":"res://assets/launcher/case-workstation.png"}}
+	"case_summary":case_summary,"xr_active":xr_active,"brand_assets":{"logo_path":"res://assets/launcher/ensa-emblem-white.svg","background_path":"res://assets/launcher/campus-dusk-reference.png","case_image_path":"res://assets/launcher/case-workstation.png"}}
 
 func _refresh() -> void:
 	if is_instance_valid(view): view.present(_model())
@@ -258,7 +278,8 @@ func _on_view_intent(action: StringName, payload: Dictionary) -> void:
 			pending_checkpoint = {}
 			selected_mode = str(payload.get("mode_id",""))
 			selected_mission = str(payload.get("mission_id",""))
-			if (selected_mode == "zombie_rpg" and selected_mission == "ZB-2026-001") or (selected_mode == "incident_response" and selected_mission == "IR-2026-001"):
+			var has_opening := selected_mission in ["IR-2026-001","ZB-2026-001"]
+			if has_opening and settings.saved.opening_story != "off" and not payload.get("skip_briefing",false):
 				_show_mission_storyboard()
 			else:
 				_start_mission()
@@ -353,6 +374,7 @@ func _show_mission_storyboard() -> void:
 	var script_path := "res://scripts/launcher/cyber_storyboard.gd" if selected_mode == "incident_response" else "res://scripts/launcher/zombie_storyboard.gd"
 	var story_script := load(script_path) as Script
 	_storyboard = story_script.new()
+	_storyboard.auto_advance = settings.saved.opening_story == "automatic"
 	view.hide()
 	view.set_process_unhandled_input(false)
 	_storyboard.finished.connect(_finish_mission_storyboard)
@@ -374,7 +396,8 @@ func _start_mission() -> void:
 	page = "loading"
 	_load_started = Time.get_ticks_msec()
 	_stage_started = _load_started
-	current_request = loader.start(settings.saved,selected_mode)
+	if xr_active: CampusQuality.override_preset = settings.saved.vr_graphics_preset
+	current_request = loader.start(_mission_preferences(),selected_mode)
 	loading_data = {"request_id":current_request,"stage_id":"request","stage_label":"Requesting the mission resources","completed_units":null,"total_units":null,"resource_progress":null,"can_cancel":true,"still_preparing":false,"elapsed_seconds":0.0}
 	_refresh()
 
@@ -418,7 +441,7 @@ func _on_loading_failed(message: String, diagnostic: String, id: String) -> void
 	if id != current_request or state.value != "LOADING_GAME": return
 	state.change("ERROR")
 	get_tree().paused = false
-	get_tree().root.disable_3d = true
+	get_viewport().disable_3d = true
 	page = "error"
 	error_data = {"code":"MISSION_LOAD_FAILED","message":message,"diagnostic":diagnostic,"retry_allowed":true,"return_allowed":true}
 	push_warning("ENSA_LOAD_FAILED request=%s stage=%s detail=%s" % [id,loading_data.get("stage_id",""),diagnostic])
@@ -427,7 +450,7 @@ func _on_loading_failed(message: String, diagnostic: String, id: String) -> void
 func _enter_game() -> void:
 	if not state.change("PLAYING"): return
 	get_tree().paused = false
-	get_tree().root.disable_3d = false
+	get_viewport().disable_3d = xr_active
 	view.hide()
 	view.set_process_unhandled_input(false)
 	game.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -454,7 +477,7 @@ func _return_home() -> void:
 	capturing_action = ""
 	if state.value == "SELECT_MODE" or state.value == "PLAYING" or state.value == "ERROR" or state.value == "CANCELLED": state.change("MAIN_MENU")
 	page = "home"
-	get_tree().root.disable_3d = true
+	get_viewport().disable_3d = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	DisplayServer.window_set_title("ENSA Games")
 	_refresh_continue()
@@ -510,8 +533,15 @@ func _load_recent_mode() -> void:
 		saves_mode = id
 
 func _apply_to_game() -> void:
-	if is_instance_valid(game): session_adapter.apply_preferences(game,settings.saved)
+	if is_instance_valid(game): session_adapter.apply_preferences(game,_mission_preferences())
 	view.set_preferences_preview(settings.saved)
+
+func _mission_preferences() -> Dictionary:
+	if not xr_active: return settings.saved
+	var preferences: Dictionary = settings.saved.duplicate(true)
+	preferences.graphics_preset = preferences.vr_graphics_preset
+	preferences.reduced_motion = true
+	return preferences
 
 func _notify(message: String) -> void:
 	_feedback.text = message

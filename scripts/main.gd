@@ -57,6 +57,8 @@ var initialization_finished := false
 var initialization_error := ""
 var initialization_cancelled := false
 var mouse_sensitivity := 1.0
+var xr_active := false
+var xr_locomotion_basis := Basis.IDENTITY
 var cinema: Node3D
 
 func _ready() -> void:
@@ -298,10 +300,12 @@ func _physics_process(delta: float) -> void:
 		axis = test_axis
 	elif moving and not training.terminal_open:
 		axis = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var direction := player.global_basis * Vector3(axis.x, 0, axis.y)
+	var movement_basis := xr_locomotion_basis if xr_active else player.global_basis
+	var direction := movement_basis * Vector3(axis.x, 0, axis.y)
 	direction.y = 0
-	direction = direction.normalized()
+	if not xr_active: direction = direction.normalized()
 	var speed: float = 7.0 if Input.is_action_pressed("run") else 4.0
+	if xr_active: speed = 3.0 if Input.is_action_pressed("run") else 2.1
 	player.velocity.x = direction.x * speed
 	player.velocity.z = direction.z * speed
 	if not player.is_on_floor(): player.velocity.y -= 22.0 * delta
@@ -390,7 +394,7 @@ func restore_safe_pose(data: Dictionary) -> void:
 	camera.rotation.x = pitch
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and moving and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if not xr_active and event is InputEventMouseMotion and moving and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		player.rotate_y(-event.relative.x * 0.0024 * mouse_sensitivity)
 		pitch = clampf(pitch-event.relative.y*0.0024*mouse_sensitivity, -1.35, 1.35)
 		camera.rotation.x = pitch
@@ -424,7 +428,7 @@ func _set_capture(captured: bool) -> void:
 		for door: Node3D in campus.door_system.doors: door.set_focused(false)
 	if is_instance_valid(campus) and is_instance_valid(campus.door_system):
 		campus.door_system.process_mode = Node.PROCESS_MODE_DISABLED if _menu_visible() or training.terminal_open else Node.PROCESS_MODE_INHERIT
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if moving else Input.MOUSE_MODE_VISIBLE
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if moving and not xr_active else Input.MOUSE_MODE_VISIBLE
 
 func _resume() -> void:
 	if not ready_to_play: return

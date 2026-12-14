@@ -151,7 +151,7 @@ func _build_ui() -> void:
 	btn_row.add_child(_start_btn)
 
 	_skip_btn = Button.new()
-	_skip_btn.text = "Skip Briefing & Launch"
+	_skip_btn.text = "Skip Opening Story"
 	_skip_btn.custom_minimum_size = Vector2(180, 48)
 	_skip_btn.focus_mode = Control.FOCUS_ALL
 	_skip_btn.pressed.connect(func():

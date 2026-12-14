@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ltj13wj0p5xs"
 path.s3tc="res://.godot/imported/limestone_normal.png-195a13cfbdb6c8b9b1a66fd2fc8c1b77.s3tc.ctex"
+path.etc2="res://.godot/imported/limestone_normal.png-195a13cfbdb6c8b9b1a66fd2fc8c1b77.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/runtime_surfaces_high/limestone_normal.png"
-dest_files=["res://.godot/imported/limestone_normal.png-195a13cfbdb6c8b9b1a66fd2fc8c1b77.s3tc.ctex"]
+dest_files=["res://.godot/imported/limestone_normal.png-195a13cfbdb6c8b9b1a66fd2fc8c1b77.s3tc.ctex", "res://.godot/imported/limestone_normal.png-195a13cfbdb6c8b9b1a66fd2fc8c1b77.etc2.ctex"]
 
 [params]
 

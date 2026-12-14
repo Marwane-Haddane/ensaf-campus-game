@@ -1,4 +1,5 @@
 extends Node
+var xr_active := false
 ## One resource request at a time. Cancellation invalidates ownership and drains
 ## ResourceLoader safely; Godot 4.3 has no general threaded-load cancel API.
 signal progress_changed(data: Dictionary)
@@ -151,7 +152,7 @@ func _run(generation: int, id: String, preferences: Dictionary, mode_id: String)
 	game.process_mode = Node.PROCESS_MODE_PAUSABLE
 	# Draw incremental sections behind the opaque loading UI. Keeping 3D entirely
 	# disabled until READY made the driver compile/upload every variant at once.
-	if DisplayServer.get_name() != "headless": get_tree().root.disable_3d = false
+	if DisplayServer.get_name() != "headless" and not xr_active: get_viewport().disable_3d = false
 	game.initialization_progress.connect(func(label: String,stage: String,done: Variant,total: Variant):
 		if generation == _generation: _stage(id,label,stage,done,total))
 	add_child(game)
@@ -191,15 +192,15 @@ func _run(generation: int, id: String, preferences: Dictionary, mode_id: String)
 	# world root DISABLED would remove floors/doors via their disable_mode.
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	if DisplayServer.get_name() != "headless":
+	if DisplayServer.get_name() != "headless" and not xr_active:
 		_stage(id,"Preparing the first campus frame","first_frame")
 		await get_tree().process_frame
-		get_tree().root.disable_3d = false
+		get_viewport().disable_3d = false
 		for frame: int in range(2):
 			RenderingServer.force_draw(false)
 			await get_tree().process_frame
 			if generation != _generation: break
-		get_tree().root.disable_3d = true
+		get_viewport().disable_3d = true
 	_worker_busy = false
 	if generation != _generation:
 		dispose_session(game)

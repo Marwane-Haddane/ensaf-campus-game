@@ -3,7 +3,7 @@ config_version=5
 
 [application]
 config/name="ENSA Games"
-run/main_scene="res://scenes/launcher/boot.tscn"
+run/main_scene="res://scenes/launcher/startup.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 config/description="Choose a campus experience. Investigate the borrowed session in ENSA Incident Response."
 
@@ -22,6 +22,7 @@ gl_compatibility/fallback_to_angle=true
 gl_compatibility/fallback_to_native=true
 gl_compatibility/force_angle_on_devices=[{"vendor": "Intel", "name": "*"}, {"vendor": "Microsoft", "name": "*"}, {"vendor": "ATI", "name": "*"}, {"vendor": "AMD", "name": "Radeon HD"}, {"vendor": "NVIDIA", "name": "GeForce 8"}, {"vendor": "NVIDIA", "name": "GeForce 9"}, {"vendor": "NVIDIA", "name": "GeForce GT 2"}, {"vendor": "NVIDIA", "name": "GeForce GTX 2"}]
 textures/default_filters/use_nearest_mipmap_filter=false
+textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=1
 textures/default_filters/anisotropic_filtering_level=3
 lights_and_shadows/directional_shadow/size=2048
@@ -35,3 +36,10 @@ common/physics_ticks_per_second=60
 
 [audio]
 driver/enable_input=false
+
+[xr]
+shaders/enabled=true
+openxr/enabled.android=true
+openxr/foveation_level.android=2
+openxr/foveation_dynamic.android=true
+openxr/default_action_map="res://openxr_action_map.tres"

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://co8t25d186d6l"
 path.s3tc="res://.godot/imported/slate_normal.png-712514451dfbb3213de26f137af33d78.s3tc.ctex"
+path.etc2="res://.godot/imported/slate_normal.png-712514451dfbb3213de26f137af33d78.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/runtime_surfaces_high/slate_normal.png"
-dest_files=["res://.godot/imported/slate_normal.png-712514451dfbb3213de26f137af33d78.s3tc.ctex"]
+dest_files=["res://.godot/imported/slate_normal.png-712514451dfbb3213de26f137af33d78.s3tc.ctex", "res://.godot/imported/slate_normal.png-712514451dfbb3213de26f137af33d78.etc2.ctex"]
 
 [params]
 

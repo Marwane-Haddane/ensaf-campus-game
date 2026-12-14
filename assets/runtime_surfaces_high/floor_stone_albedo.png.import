@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bplp0luno21oy"
 path.s3tc="res://.godot/imported/floor_stone_albedo.png-69cf2f9559921571334c49e658dd8a84.s3tc.ctex"
+path.etc2="res://.godot/imported/floor_stone_albedo.png-69cf2f9559921571334c49e658dd8a84.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/runtime_surfaces_high/floor_stone_albedo.png"
-dest_files=["res://.godot/imported/floor_stone_albedo.png-69cf2f9559921571334c49e658dd8a84.s3tc.ctex"]
+dest_files=["res://.godot/imported/floor_stone_albedo.png-69cf2f9559921571334c49e658dd8a84.s3tc.ctex", "res://.godot/imported/floor_stone_albedo.png-69cf2f9559921571334c49e658dd8a84.etc2.ctex"]
 
 [params]
 

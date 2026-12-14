@@ -2,7 +2,7 @@ extends Control
 
 signal finished
 
-const PANEL_SECONDS := 5.0
+const MIN_PANEL_SECONDS := 6.0
 const TITLE_FONT = preload("res://assets/antigravity/zombie/hud/BarlowCondensed-ExtraBoldItalic.ttf")
 const PANELS := [
 	["01-radio.webp", "Auditorium steps · Before the blackout", "LAST CALL", "RADIO CHECK", "Shaun: Meet me at the Auditorium.\nYou: On my way.", Color("ffbe45")],
@@ -17,10 +17,10 @@ const ART_DIR := "res://assets/launcher/after-hours-story/"
 var panels: Array = PANELS
 var art_directory := ART_DIR
 var heading := "AFTER HOURS    /    OPENING STORY"
-var story_note := "STORY ADVANCES EVERY 5 SECONDS"
+var auto_advance := true
 
 var _panel := 0
-var _remaining := PANEL_SECONDS
+var _remaining := MIN_PANEL_SECONDS
 var _done := false
 var _textures: Array[Texture2D] = []
 var _art: TextureRect
@@ -31,6 +31,7 @@ var _dialogue: Label
 var _progress: ProgressBar
 var _index: Label
 var _next: Button
+var _previous: Button
 var _fill := StyleBoxFlat.new()
 
 func _ready() -> void:
@@ -102,9 +103,9 @@ func _build() -> void:
 
 	_progress = ProgressBar.new()
 	_progress.custom_minimum_size.y = 4
-	_progress.max_value = PANEL_SECONDS
 	_progress.step = 0.0
 	_progress.show_percentage = false
+	_progress.visible = auto_advance
 	_progress.add_theme_stylebox_override("background", _box(Color("383054"), 0))
 	_progress.add_theme_stylebox_override("fill", _fill)
 	column.add_child(_progress)
@@ -112,14 +113,21 @@ func _build() -> void:
 	var controls := HBoxContainer.new()
 	controls.add_theme_constant_override("separation", 12)
 	column.add_child(controls)
-	var hint := _label(story_note, 16, TITLE_FONT)
+	var hint := _label("Story advances automatically" if auto_advance else "Advance at your own pace", 16, TITLE_FONT)
 	hint.size_flags_horizontal = SIZE_EXPAND_FILL
 	hint.add_theme_color_override("font_color", Color("c1b5da"))
 	controls.add_child(hint)
 	var skip_all := _button("Skip All", Color("31264e"), Color.WHITE)
 	controls.add_child(skip_all)
 	skip_all.pressed.connect(_finish)
-	_next = _button("Skip  →", Color("defb55"), Color("141126"))
+	_previous = _button("Previous", Color("31264e"), Color.WHITE)
+	controls.add_child(_previous)
+	_previous.pressed.connect(func():
+		if _panel > 0:
+			_panel -= 1
+			_show_panel()
+	)
+	_next = _button("Next", Color("defb55"), Color("141126"))
 	controls.add_child(_next)
 	_next.pressed.connect(_advance)
 
@@ -163,12 +171,14 @@ func _show_panel() -> void:
 	_fill.bg_color = panel[5]
 	_fill.emit_changed()
 	_index.text = "%02d / %02d" % [_panel + 1, panels.size()]
-	_next.text = "Start Mission" if _panel == panels.size() - 1 else "Skip  →"
-	_remaining = PANEL_SECONDS
-	_progress.value = PANEL_SECONDS
+	_previous.disabled = _panel == 0
+	_next.text = "Start Mission" if _panel == panels.size() - 1 else "Next"
+	_remaining = maxf(MIN_PANEL_SECONDS, str(panel[4]).length() / 15.0)
+	_progress.max_value = _remaining
+	_progress.value = _remaining
 
 func _process(delta: float) -> void:
-	if _done: return
+	if _done or not auto_advance: return
 	_remaining -= delta
 	_progress.value = maxf(_remaining, 0.0)
 	if _remaining <= 0.0:

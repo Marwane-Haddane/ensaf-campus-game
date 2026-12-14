@@ -1,0 +1,37 @@
+// Godot 4.3's Meta vendor plugin generates the build-type manifest before running Gradle.
+// Add the Quest 3S ID before Android's manifest merger processes it.
+['Debug', 'Release'].each { variant ->
+    if (!gradle.startParameter.taskNames.any { task ->
+        task.tokenize(':').last() in ["assemble${variant}".toString(), "bundle${variant}".toString()]
+    }) {
+        return
+    }
+
+    File manifest = file("src/${variant.toLowerCase(Locale.ROOT)}/AndroidManifest.xml")
+    if (!manifest.isFile()) {
+        throw new GradleException("Export with Godot first to generate ${manifest}.")
+    }
+    String original = manifest.getText('UTF-8')
+    def metaDevices = /(android:name="com\.oculus\.supportedDevices"\s+android:value=")([^"]*)(")/
+    if (!(original =~ metaDevices).find()) {
+        throw new GradleException('The Meta OpenXR plugin did not generate the supported-devices manifest entry.')
+    }
+
+    String expanded = original.replaceAll(metaDevices) { all, prefix, devices, suffix ->
+        def supported = devices.tokenize('|')
+        if (!supported.contains('quest3s')) {
+            supported.add('quest3s')
+        }
+        prefix + supported.join('|') + suffix
+    }
+    if (file('src/com/ensaf/auditorium/QuestCinemaPlugin.java').isFile() &&
+        !expanded.contains('org.godotengine.plugin.v2.QuestCinema')) {
+        expanded = expanded.replace('</application>', '''
+        <meta-data android:name="org.godotengine.plugin.v2.QuestCinema"
+                   android:value="com.ensaf.auditorium.QuestCinemaPlugin" />
+    </application>''')
+    }
+    if (expanded != original) {
+        manifest.setText(expanded, 'UTF-8')
+    }
+}

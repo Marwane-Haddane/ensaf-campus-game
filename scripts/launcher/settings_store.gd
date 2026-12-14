@@ -13,9 +13,11 @@ var confirmation_pending := false
 var confirmation_deadline := 0
 var window_backup: Dictionary = {}
 var message := ""
+var xr_active := false
 
 static func defaults() -> Dictionary:
 	return {"resolution":"1280x720","fullscreen":false,"graphics_preset":"medium","frame_cap":60,"vsync":true,
+	"vr_graphics_preset":"low","opening_story":"automatic",
 	"master_volume":80.0,"music_volume":50.0,"sfx_volume":85.0,"mouse_sensitivity":1.0,
 	"language":"en","subtitles":false,"reduced_motion":false,"ui_scale":1.0,"zombie_difficulty":"medium","bindings":KEYS.duplicate(true)}
 
@@ -38,6 +40,8 @@ func validate(data: Dictionary) -> Array[String]:
 	var problems: Array[String] = []
 	if not str(data.get("resolution","")) in RESOLUTIONS: problems.append("Choose a supported resolution.")
 	if not str(data.get("graphics_preset","")) in ["low","medium","high"]: problems.append("Choose a supported graphics preset.")
+	if not str(data.get("vr_graphics_preset","")) in ["low","medium","high"]: problems.append("Choose a supported VR graphics preset.")
+	if not str(data.get("opening_story","")) in ["automatic","manual","off"]: problems.append("Choose a supported opening story setting.")
 	if not data.get("frame_cap",-1) in [0,30,60]: problems.append("Choose 30, 60 or unlimited FPS.")
 	if not str(data.get("zombie_difficulty","medium")) in ["easy","medium","hard"]: problems.append("Choose Easy, Medium or Hard difficulty.")
 	for key: String in ["fullscreen","vsync","subtitles","reduced_motion"]:
@@ -99,7 +103,7 @@ func apply(allow_display: bool = true) -> bool:
 	if confirmation_pending: return false
 	errors = validate(draft)
 	if not errors.is_empty(): return false
-	var display_changed: bool = draft.fullscreen != saved.fullscreen or draft.resolution != saved.resolution
+	var display_changed: bool = not xr_active and (draft.fullscreen != saved.fullscreen or draft.resolution != saved.resolution)
 	if display_changed and allow_display and DisplayServer.get_name() != "headless":
 		window_backup = {"mode":DisplayServer.window_get_mode(),"size":DisplayServer.window_get_size(),"position":DisplayServer.window_get_position()}
 		confirmation_pending = true
@@ -146,8 +150,8 @@ func tick() -> bool:
 	return false
 
 func apply_runtime(data: Dictionary) -> void:
-	Engine.max_fps = int(data.frame_cap)
-	if DisplayServer.get_name() != "headless":
+	Engine.max_fps = 0 if xr_active else int(data.frame_cap)
+	if DisplayServer.get_name() != "headless" and not xr_active:
 		# Only touch the swap chain / window when something actually changes:
 		# re-applying an identical mode recreates the surface and makes some
 		# GPUs and monitors (Intel iGPUs, projector/virtual displays) blink.
@@ -166,7 +170,8 @@ func apply_runtime(data: Dictionary) -> void:
 			if DisplayServer.window_get_size() != wanted:
 				DisplayServer.window_set_size(wanted)
 	var viewport := Engine.get_main_loop().root as Window
-	viewport.msaa_3d = {"low":Viewport.MSAA_DISABLED,"medium":Viewport.MSAA_2X,"high":Viewport.MSAA_4X}[data.graphics_preset]
+	var preset: String = data.vr_graphics_preset if xr_active else data.graphics_preset
+	viewport.msaa_3d = {"low":Viewport.MSAA_DISABLED,"medium":Viewport.MSAA_2X,"high":Viewport.MSAA_4X}[preset]
 	_apply_audio(data)
 	for action: String in KEYS:
 		if not InputMap.has_action(action): InputMap.add_action(action)

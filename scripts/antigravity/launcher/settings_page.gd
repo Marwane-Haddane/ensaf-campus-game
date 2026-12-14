@@ -70,6 +70,16 @@ var _bindings_vbox: VBoxContainer
 var _lang_option: OptionButton
 var _subtitles_check: CheckBox
 var _reduced_motion_check: CheckBox
+var _story_option: OptionButton
+var _quality_note: Label
+var _desktop_graphics_rows: Array[Control] = []
+var _xr_active := false
+const STORY_MODES := ["automatic", "manual", "off"]
+const QUALITY_DETAILS := {
+	"low": "Lighter campus geometry and shorter shadow distance. Anti-aliasing off.",
+	"medium": "Original campus geometry, standard shadows and 2× MSAA.",
+	"high": "Enhanced surfaces and vegetation, longer shadow distance and 4× MSAA.",
+}
 var _difficulty_option: OptionButton
 const DIFFICULTIES := ["easy", "medium", "hard"]
 
@@ -225,6 +235,20 @@ func _build_graphics_tab() -> Control:
 	scroll.add_child(vbox)
 
 	# Resolution
+	var preset_row := _create_graphics_row(vbox, "Graphics Quality")
+	_preset_option = OptionButton.new()
+	_preset_option.add_item("Low")
+	_preset_option.add_item("Medium")
+	_preset_option.add_item("High")
+	_preset_option.item_selected.connect(func(idx: int):
+		_emit_edit("vr_graphics_preset" if _xr_active else "graphics_preset", PRESETS[idx])
+	)
+	preset_row.add_child(_preset_option)
+	_quality_note = Label.new()
+	_quality_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_quality_note.add_theme_font_size_override("font_size", LauncherTheme.FONT_BODY)
+	vbox.add_child(_quality_note)
+
 	var res_row := _create_graphics_row(vbox, "Display Resolution")
 	_res_option = OptionButton.new()
 	_res_option.focus_mode = Control.FOCUS_ALL
@@ -244,24 +268,6 @@ func _build_graphics_tab() -> Control:
 	_fullscreen_check.text = "Fullscreen"
 	_fullscreen_check.toggled.connect(func(val): _emit_edit("fullscreen", val))
 	fs_row.add_child(_fullscreen_check)
-
-	# Presets
-	var preset_row := _create_graphics_row(vbox, "Graphics Preset")
-	_preset_option = OptionButton.new()
-	_preset_option.focus_mode = Control.FOCUS_ALL
-	_preset_option.add_item("Low (Faster campus)")
-	_preset_option.add_item("Medium (Recommended)")
-	_preset_option.add_item("High (Extra detail)")
-	_preset_option.selected = 1
-	_preset_option.tooltip_text = "Low: lighter campus models for higher FPS.
-Medium: original campus detail.
-High: extra detail where available (uses Medium campus until added).
-Campus detail changes apply the next time a mission loads."
-	_preset_option.item_selected.connect(func(idx):
-		var p_str = PRESETS[clampi(idx, 0, PRESETS.size() - 1)]
-		_emit_edit("graphics_preset", p_str)
-	)
-	preset_row.add_child(_preset_option)
 
 	# Frame Cap
 	var fps_row := _create_graphics_row(vbox, "Frame Rate Limit")
@@ -284,6 +290,7 @@ Campus detail changes apply the next time a mission loads."
 	_vsync_check.text = "Enable V-Sync"
 	_vsync_check.toggled.connect(func(val): _emit_edit("vsync", val))
 	vsync_row.add_child(_vsync_check)
+	_desktop_graphics_rows = [res_row, fs_row, fps_row, vsync_row]
 
 	return scroll
 
@@ -518,6 +525,15 @@ func _build_accessibility_tab() -> Control:
 	)
 	mot_row.add_child(_reduced_motion_check)
 
+	var story_row := _create_row(vbox, "Opening Story")
+	_story_option = OptionButton.new()
+	_story_option.add_item("Auto-advance")
+	_story_option.add_item("Manual advance")
+	_story_option.add_item("Skip on new missions")
+	_story_option.tooltip_text = "Choose how the illustrated opening plays when you start a new mission."
+	_story_option.item_selected.connect(func(idx: int): _emit_edit("opening_story", STORY_MODES[idx]))
+	story_row.add_child(_story_option)
+
 	# After Hours difficulty
 	var diff_row := _create_row(vbox, "After Hours Difficulty")
 	_difficulty_option = OptionButton.new()
@@ -748,9 +764,14 @@ func update_from_model(model: Dictionary) -> void:
 		var res_idx := RESOLUTIONS.find(res_str)
 		_set_choice(_res_option, res_idx)
 
-		var preset_str := str(draft.get("graphics_preset", "medium"))
+		_xr_active = model.get("xr_active", false)
+		for row in _desktop_graphics_rows:
+			row.visible = not _xr_active
+		var preset_str := str(draft.get("vr_graphics_preset" if _xr_active else "graphics_preset", "medium"))
 		var preset_idx := PRESETS.find(preset_str)
 		_set_choice(_preset_option, preset_idx)
+		_quality_note.text = str(QUALITY_DETAILS.get(preset_str, "")) + " Campus geometry changes on the next mission load."
+		_set_choice(_story_option, STORY_MODES.find(str(draft.get("opening_story", "automatic"))))
 
 		var fps_val := int(draft.get("frame_cap", 60))
 		var fps_idx := FPS_LIMITS.find(fps_val)

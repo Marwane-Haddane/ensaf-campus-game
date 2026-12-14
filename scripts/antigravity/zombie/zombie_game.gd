@@ -1085,7 +1085,7 @@ func _set_capture(captured: bool) -> void:
 	if not ready_to_play or is_session_frozen or not has_entered_gameplay:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 		return
-	if captured and hud and not hud.is_any_menu_open() and not get_tree().paused:
+	if captured and hud and not hud.is_any_menu_open() and not get_tree().paused and not player.xr_active:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	else:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)

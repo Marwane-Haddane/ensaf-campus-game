@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cq3jg3doq0vs0"
 path.s3tc="res://.godot/imported/palm_trunk_normal.png-607c89f42b2c1785277ba1513486b103.s3tc.ctex"
+path.etc2="res://.godot/imported/palm_trunk_normal.png-607c89f42b2c1785277ba1513486b103.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/vegetation_high/palm_trunk_normal.png"
-dest_files=["res://.godot/imported/palm_trunk_normal.png-607c89f42b2c1785277ba1513486b103.s3tc.ctex"]
+dest_files=["res://.godot/imported/palm_trunk_normal.png-607c89f42b2c1785277ba1513486b103.s3tc.ctex", "res://.godot/imported/palm_trunk_normal.png-607c89f42b2c1785277ba1513486b103.etc2.ctex"]
 
 [params]
 

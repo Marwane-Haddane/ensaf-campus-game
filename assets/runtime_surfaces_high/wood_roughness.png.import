@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bw66kwiwxss16"
 path.s3tc="res://.godot/imported/wood_roughness.png-a45050fbced3dfe07d5a79ad49302432.s3tc.ctex"
+path.etc2="res://.godot/imported/wood_roughness.png-a45050fbced3dfe07d5a79ad49302432.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/runtime_surfaces_high/wood_roughness.png"
-dest_files=["res://.godot/imported/wood_roughness.png-a45050fbced3dfe07d5a79ad49302432.s3tc.ctex"]
+dest_files=["res://.godot/imported/wood_roughness.png-a45050fbced3dfe07d5a79ad49302432.s3tc.ctex", "res://.godot/imported/wood_roughness.png-a45050fbced3dfe07d5a79ad49302432.etc2.ctex"]
 
 [params]
 
